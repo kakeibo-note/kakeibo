@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>家計簿</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 外への通信を止める決まり。お金の記録がネットに出ないように、このアプリの置き場所としか話せない -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'self';manifest-src 'self';worker-src 'self';form-action 'none';base-uri 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no,date=no,address=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="家計簿">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="obi" id="mihon-obi" hidden><div class="naka"><span>見本の数字です。ここで入れたものは、自分の記録には入りません。</span><button data-do="mihonYameru">自分の家計簿に戻る</button></div></div>
+<div class="obi" id="shinpan-obi" hidden><div class="naka"><span>新しい版の用意ができました。入力が終わると切り替わります。</span><button data-do="kirikae">いま切り替える</button></div></div>
+<div class="obi dame" id="dame-obi" role="alert" hidden><div class="naka"><span id="dame-bun"></span></div></div>
+<header id="atama" hidden><div class="naka"><nav aria-label="画面"><a href="#/today">今日</a><a href="#/months">月ごと</a><a href="#/yosou">予想</a><a href="#/yotei">予定</a><a href="#/hoshii">ほしいもの</a><a href="#/settei">設定</a></nav></div></header>
+
+<main id="annai" hidden>
+ <section class="fusen"><div class="naka semai">
+  <h1>はじめに、ホーム画面に追加してください</h1>
+  <p>このままSafariで入力すると、あとでホーム画面から開いたときに記録が出てきません。先に追加してから使います。</p>
+  <ol class="tejun"><li>画面の上にある共有ボタン（四角から矢印が上に出ている形）を押す</li><li>「ホーム画面に追加」を選んで、「追加」を押す（「Webアプリとして開く」が出たら、オンのままにする）</li><li>ホーム画面にできた「家計簿」を開く</li></ol>
+  <div class="te"><button data-do="mihon">先に、見本を見てみる</button></div>
+ </div></section>
+</main>
+
+<main id="today" hidden>
+ <section class="fusen"><div class="naka futa">
+  <form id="ire" autocomplete="off" novalidate>
+   <h1 id="t-dai"></h1>
+   <div class="shu" role="radiogroup" aria-label="種類"><label><input type="radio" name="shu" value="out" checked><span>使った</span></label><label><input type="radio" name="shu" value="in"><span>入ってきた</span></label></div>
+   <label class="kin-ran"><span>金額</span><span class="kin"><input id="i-kin" type="text" inputmode="numeric" maxlength="12" placeholder="0"><i>円</i></span></label>
+   <fieldset><legend>カテゴリ</legend><div class="chips" id="i-cat"></div></fieldset>
+   <div class="narabi">
+    <label>お店・メモ<input id="i-mise" type="text" maxlength="60" list="mise-kouho" placeholder="なくてもよい"></label>
+    <label>日<input id="i-hi" type="date" required></label>
+    <label>払い方<select id="i-how"></select></label>
+   </div>
+   <p class="ayamari" id="i-ayamari" role="alert" hidden></p>
+   <div class="te"><button class="omo ookii">入れる</button><button type="button" data-do="csv">カードの明細（CSV）から入れる</button></div>
+  </form>
+  <datalist id="mise-kouho"></datalist>
+  <div id="t-migi"></div>
+ </div></section>
+ <section><div class="naka"><h2>最近入れたもの</h2><div id="t-saikin"></div></div></section>
+</main>
+
+<main id="months" hidden>
+ <section><div class="naka"><h1 id="m-dai"></h1><div id="m-zu-ran">
+  <div class="hanrei"><span><i style="background:var(--ao)"></i>収入</span><span><i style="background:var(--daidai)"></i>支出</span><span class="s">薄い色は途中の月。棒を押すと、その月の中身が下に出ます</span></div>
+  <div class="zu"><svg id="m-zu" height="280" role="group" aria-label="月ごとの収入と支出"></svg><div class="fuki"></div></div></div>
+ </div></section>
+ <section id="m-naka"><div class="naka"><div class="koshi"><h2 id="m-uchi"></h2><select id="m-tsuki" aria-label="見る月"></select></div>
+  <div class="uchiwake"><div class="zu"><svg id="m-en" height="300" role="img" aria-label="支出の円グラフ"></svg><div class="fuki"></div></div><div id="m-bou"></div></div></div></section>
+ <section id="m-ran"><div class="naka"><div class="koshi"><h2 id="m-ken"></h2><input type="search" id="m-kotoba" placeholder="お店・メモ・カテゴリで探す" aria-label="記録を探す"></div><div id="m-hyou"></div></div></section>
+</main>
+
+<main id="yosou" hidden><section><div class="naka"><h1 id="y-dai"></h1><p id="y-bun"></p><div class="suji" id="y-suji"></div>
+  <div id="y-zu-ran"><div class="koshi"><label class="yoko">予想のペース<select id="y-pace"><option value="heikin">これまでの平均</option><option value="sengetsu">いちばん新しい月と同じ</option><option value="te">自分で決める</option></select></label><label class="yoko" id="y-te-ran">毎月の差し引き<input id="y-te" type="text" inputmode="text" maxlength="12" class="mijikai">円</label></div>
+  <div class="hanrei"><span><i class="sen"></i>これまでの預金</span><span id="y-sen"><i class="sen ten"></i>これからの予想</span></div>
+  <div class="zu"><svg id="y-zu" height="270" role="img" aria-label="預金の動きとこれからの予想"></svg><div class="fuki"></div></div><p class="s" id="y-memo"></p></div>
+  <div class="te"><button class="omo" data-do="zandaka">口座の残高を入れる</button></div></div></section>
+ <section id="y-kouza-ran"><div class="naka"><h2>口座</h2><div id="y-kouza"></div></div></section></main>
+
+<main id="yotei" hidden><section><div class="naka"><h1 id="yt-dai"></h1><p id="yt-bun"></p><div class="te mae"><button class="omo" data-do="yotei">予定を足す</button></div><div id="yt-hyou"></div></div></section></main>
+
+<main id="hoshii" hidden><section><div class="naka"><h1 id="h-dai"></h1><p id="h-bun"></p><div class="te mae"><button class="omo" data-do="hoshii">ほしいものを足す</button><button data-do="waku" id="h-waku"></button></div><div id="h-hyou"></div><details id="h-sunda-ran"><summary>買ったもの</summary><div id="h-sunda"></div></details></div></section></main>
+
+<main id="settei" hidden><section><div class="naka semai"><h1>設定</h1><div id="s-naka"></div></div></section></main>
+
+<dialog id="mado"><form id="mado-form" autocomplete="off" novalidate></form></dialog>
+<div class="shirase" id="shirase" role="status" hidden><span></span><button>取り消す</button></div>
+<input type="file" id="file" hidden>
+<noscript><p style="padding:20px">このアプリを使うには、Safariの設定でJavaScriptをオンにしてください。</p></noscript>
+<script src="keisan.js"></script><script src="csv.js"></script><script src="kiroku.js"></script><script src="zu.js"></script><script src="mihon.js"></script><script src="gamen.js"></script>
+</body>
+</html>
