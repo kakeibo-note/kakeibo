@@ -22,16 +22,26 @@ const MIDASHI={
 /* どの列が、日・店名・金額（・入金）かを決める。見出しがあれば見出しで、なければ中身で。分からない列は -1 */
 function csvRetsu(g){
  const na=c=>c.normalize('NFKC').replace(/\s/g,''),sagasu=(r,k,nozoku=[])=>{for(const w of MIDASHI[k]){const i=r.findIndex((c,i)=>!nozoku.includes(i)&&na(c).includes(w)&&na(c).length<=w.length+14&&csvHi(c)===''&&kinYomu(c)===null);if(i>=0)return i}return-1};
- for(let n=0;n<Math.min(30,g.length);n++){const hi=sagasu(g[n],'hi'),iri=sagasu(g[n],'iri',[hi]),kin=sagasu(g[n],'kin',[hi,iri]);if(hi>=0&&kin>=0)return{midashi:n,hi,kin,iri,mise:sagasu(g[n],'mise',[hi,kin,iri])}}
+ for(let n=0;n<Math.min(30,g.length);n++){const hi=sagasu(g[n],'hi'),iri=sagasu(g[n],'iri',[hi]),kin=sagasu(g[n],'kin',[hi,iri]);if(hi>=0&&kin>=0)return{midashi:n,hi,kin,iri,mise:sagasu(g[n],'mise',[hi,kin,iri]),mf:mfRetsu(g[n].map(na))}}
  const hiRetsu=[],haba=Math.max(0,...g.map(r=>r.length)),mei=g.filter(r=>r.some(c=>csvHi(c)));if(!mei.length)return{midashi:-1,hi:-1,kin:-1,iri:-1,mise:-1};
  for(let i=0;i<haba;i++)hiRetsu.push(mei.filter(r=>csvHi(r[i])).length);const hi=hiRetsu.indexOf(Math.max(...hiRetsu));let kin=-1,mise=-1,naga=0;
  for(let i=0;i<haba;i++){if(i===hi)continue;const v=mei.map(r=>kinYomu(r[i])).filter(x=>x!==null);if(kin<0&&v.length>=mei.length*.8&&Math.max(...v)>=100&&!mei.every(r=>csvHi(r[i])))kin=i}
  for(let i=0;i<haba;i++){if(i===hi||i===kin)continue;const n=wa(mei.map(r=>r[i]&&kinYomu(r[i])===null&&!csvHi(r[i])?Math.min(r[i].length,40):0));if(n>naga){naga=n;mise=i}}
  return{midashi:-1,hi,kin,iri:-1,mise}}
+/* マネーフォワード ME の書き出し。支出はマイナス・収入はプラスで、カテゴリ（大項目・中項目）も付いている。マネーフォワードの形でなければ null */
+function mfRetsu(r){const n=w=>r.indexOf(w),dai=n('大項目');return dai<0?null:{dai,chu:n('中項目'),keisan:n('計算対象'),furi:n('振替'),saki:n('保有金融機関')}}
+const MF_CAT={'食費':'食費','日用品':'日用品','趣味・娯楽':'趣味・娯楽','交際費':'交際','交通費':'交通','衣服・美容':'服・美容','健康・医療':'医療','自動車':'交通','教養・教育':'教育','特別な支出':'その他','現金・カード':'その他','水道・光熱費':'水道・光熱','通信費':'通信','住宅':'住まい','税・社会保障':'保険・税金','保険':'保険・税金','その他':'その他'};
+const mfCat=(dai,chu)=>dai==='収入'?/給与|給料/.test(chu)?'給料':/賞与|ボーナス/.test(chu)?'賞与':/バイト/.test(chu)?'バイト代':'その他の収入':dai==='食費'&&/外食|カフェ|ご飯/.test(chu)?'外食':dai==='趣味・娯楽'&&/旅行/.test(chu)?'旅行':MF_CAT[dai]==='その他'?'':MF_CAT[dai]||'';   // 「その他」になるものは、お店の名前からも当ててみる
+const mfHow=s=>/カード|CARD/i.test(s)?'カード':/銀行|信用金庫|信金|信託|信用組合|農協|JA/i.test(s)?'口座から':/SUICA|PASMO|ICOCA|PAYPAY|ペイ|PAY|NANACO|WAON|EDY|電子マネー/i.test(s)?'電子マネー':/現金|財布|サイフ/.test(s)?'現金':'';
+function mfDasu(g,c){
+ const f=c.mf,mei=g.slice(c.midashi+1).filter(x=>csvHi(x[c.hi])&&kinYomu(x[c.kin])),fugo=mei.some(x=>kinYomu(x[c.kin])<0),t=(x,i)=>i>=0?(x[i]||'').normalize('NFKC').trim():'';
+ return mei.map(x=>{const o=kinYomu(x[c.kin]),dai=t(x,f.dai),chu=t(x,f.chu),shu=fugo?o>0&&(dai==='収入'||!MF_CAT[dai])?'in':'out':dai==='収入'?'in':'out';
+  return{hi:csvHi(x[c.hi]),mise:t(x,c.mise).replace(/\s+/g,' ').slice(0,60),kin:shu==='in'||!fugo?o:-o,shu,cat:shu==='in'&&dai!=='収入'?'':mfCat(dai,chu),how:mfHow(t(x,f.saki)),ikkai:dai==='特別な支出',
+   hazusu:t(x,f.furi)==='1'?'口座の間の移動（振替）です':t(x,f.keisan)==='0'?'マネーフォワードで、計算に入れないことになっています':''}})}
 /* 記録の候補にする。日と金額のない行（名前の行・合計の行）は飛ばす。金額がマイナスなら返品なので、支出のマイナスのまま入れる */
 const IDOU=[[/チャージ/,'in','自分のお金のチャージ'],[/カ-?ー?ド|クレジット|クレカ|JCB|VISA|ペイメント/i,'out','カードの引き落とし。カードの明細と重なります'],[/ATM|引出|引き出し|カ-?ー?ド出金|現金/i,'out','現金の引き出し。使ったときに入れるなら、重なります']];
 function csvDasu(g,c){
- const r=[];if(c.hi<0||c.kin<0)return r;
+ const r=[];if(c.hi<0||c.kin<0)return r;if(c.mf)return mfDasu(g,c);
  for(const x of g.slice(c.midashi+1)){const hi=csvHi(x[c.hi]);if(!hi)continue;const o=kinYomu(x[c.kin]),i=c.iri>=0?kinYomu(x[c.iri]):null,mise=c.mise>=0?(x[c.mise]||'').normalize('NFKC').replace(/\s+/g,' ').trim().slice(0,60):'';
   const shu=o?'out':i?'in':'';if(!shu)continue;const zen=x.join(' ').normalize('NFKC');let hazusu='';
   if(c.iri>=0)for(const[re,s,b]of IDOU)if(!hazusu&&s===shu&&re.test(s==='in'?zen:mise))hazusu=b;
@@ -58,6 +68,8 @@ const ATERU=[
  ['水道・光熱',['東京電力','電力','ガス','水道']],
  ['趣味・娯楽',['映画','シネマ','TOHO','カラオケ','ゲーム','書店','ブックオフ','紀伊國屋','チケット','ぴあ','美術館','水族館','STEAM','任天堂']],
  ['教育',['大学','学院','スクール','予備校','検定']]].map(([c,a])=>[c,a.map(miseKagi)]);
-function cateAteru(mise,shu,k){
+/* mf＝マネーフォワードのカテゴリから決めたもの。お店からの当て推量より先に使う */
+function cateAteru(mise,shu,k,mf){
  const q=miseKagi(mise);if(q&&k.oboe[shu+'|'+q]&&k.cats[shu].includes(k.oboe[shu+'|'+q]))return k.oboe[shu+'|'+q];
+ if(mf&&k.cats[shu].includes(mf))return mf;
  if(shu==='out'&&q)for(const[c,a]of ATERU)if(k.cats.out.includes(c)&&a.some(w=>/^[A-Z]{1,3}$/.test(w)?q.startsWith(w):q.includes(w)))return c;return''}

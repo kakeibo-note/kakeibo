@@ -1,7 +1,7 @@
 'use strict';
 /* ネットがなくても開けるように、アプリ本体をiPadにしまっておく係。お金の記録には触らない。
    版（HAN）が変わると、新しい本体を全部そろえてから切り替える。版は「試し/han.py」で変える */
-const HAN='2026.12.31-3';
+const HAN='2026.12.31-4';
 const MAE='kakeibo-ipad-',HAKO=MAE+HAN;
 const MONO=['index.html','style.css','keisan.js','csv.js','kiroku.js','zu.js','mihon.js','gamen.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
